@@ -1,0 +1,15 @@
+# never commit firmware, backups or anything with the phone's identity
+*.bin
+*.img
+*.elf
+*.o
+*.ko
+*.sym
+*.zip
+*.rar
+*.7z
+nv*
+proinfo*
+protect*
+backup/
+__pycache__/

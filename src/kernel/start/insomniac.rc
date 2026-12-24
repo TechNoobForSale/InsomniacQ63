@@ -1,0 +1,10 @@
+# InsomniacQ63: starts insomniac.sh, see there
+on post-fs-data
+    exec u:r:magisk:s0 0 0 -- /system/bin/sh ${MAGISKTMP}/insomniac.sh early
+
+on property:sys.boot_completed=1
+    exec_background u:r:magisk:s0 0 0 -- /system/bin/sh ${MAGISKTMP}/insomniac.sh late
+
+# a clean shutdown isn't a crash
+on shutdown
+    rm /data/adb/insomniac/tries

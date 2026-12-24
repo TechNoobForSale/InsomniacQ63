@@ -1,0 +1,13 @@
+mt_s,n,timing,vdram_mv,vcore_training_mv,read_gb_s,random_access_ns,tested_gb,wrong_values,note
+1866,143/4,stock,1220,800,6.29,361,124,0,real 1859 MT/s
+1872,72,loose,1220,800,4.98,439,165,0,measured shortly after boot
+2028,78,loose,1220,800,5.92,356,175,0,measured shortly after boot
+2132,82,loose,1220,800,6.25,360,185,0,measured shortly after boot
+2236,86,loose,1220,800,6.97,361,199,0,
+2340,90,loose,1240,800,7.21,362,204,0,
+2392,92,loose,1260,800,7.34,362,208,0,
+2392,92,tight,1260,800,7.78,360,225,0,
+2444,94,tight,1290,800,7.91,359,228,0,
+2444,94,tight,1290,800,8.13,363,78,0,final build used from power on (10 s test)
+2496,96,tight,1290,800,8.10,359,230,0,
+2548,98,tight,1290,800,,,,,passed in the preloader then the phone switched itself off in Android
