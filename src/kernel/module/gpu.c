@@ -7,6 +7,7 @@
  *  /sys/kernel/tegra_gpu/gpu_floor_rate        lowest speed (530 MHz)
  *  /sys/kernel/tegra_gpu/gpu_rate              speed right now
  *  /sys/kernel/insomniac/gpu_<MHz>_mv          voltage of an overclock step in millivolt, 0 = back to the built-in one
+ *  /sys/kernel/insomniac/ram_hold              1 = the RAM stays at its top speed (only with overclocked RAM), 0 = it may change
  *
  * The factory driver knows two speeds, and it stays in charge: the governor picks one of two rows, limits from the power
  * manager and the thermal code still count. Here the first row becomes the highest speed the user wants, the second
@@ -16,6 +17,9 @@
  * The voltage of the high level belongs to the power controller. It gets a new table while the low level is active
  * and raises the supply itself at the next change, the same way the factory's own calibration does it. Deep sleep
  * always happens with the factory's voltages.
+ *
+ * With the RAM at 2444 MT/s every value read at a steady speed was right, but changing between that and the slower factory
+ * speeds gave 5 wrong values in 58,715 round trips. So an overclocked RAM is kept at its top speed.
  */
 #define pr_fmt(fmt) "insomniac: gpu: " fmt
 #include <linux/module.h>
@@ -48,6 +52,10 @@
 #define CMD_HIGH	0x714			/* power controller: what it sends for the high level, */
 #define CMD_SRAM	0x724			/* and for the cache supply when it wakes from an idle state */
 #define SLOT		8			/* the GPU's request for a supply level: 0 and 1 high, 2 and 3 low */
+#define HOLD_SLOT	13			/* our request for the RAM, the same one as "KIR_SYSFS" in vcore_debug */
+#define RAM_PHY		0x10228000		/* first channel: PLL of the top speed, MT/s / 26 in the high byte, */
+#define RAM_PLL		0xd94
+#define RAM_MODE	0xc18			/* and bit 26 = the clock mode that only the overclock uses */
 
 /* voltage chip: register, shift */
 #define VCORE_NOW	0xbe0, 0
@@ -104,6 +112,74 @@ static u32 field(u32 reg, u32 shift)
 
 	pmic_get(reg, &v, 0x7f, shift);
 	return v;
+}
+
+/* ---- the RAM's speed ---- */
+static DEFINE_MUTEX(ram_lock);
+static int ram_mts;				/* 0 = factory speed, nothing to hold */
+static int ram_hold;				/* what the user wants */
+static int ram_paused;				/* a new voltage table needs the low level for a moment */
+static int ram_done;				/* the kernel took the request */
+
+static void ram_update(void)
+{
+	int want;
+
+	mutex_lock(&ram_lock);
+	want = ram_mts && ram_hold && !ram_paused;
+	if (ram_mts && ram_done != want && !request(HOLD_SLOT, want ? 0 : -1))
+		ram_done = want;		/* it refuses until the flash storage is set up, the next tick tries again */
+	mutex_unlock(&ram_lock);
+}
+
+static void ram_pause(int on)
+{
+	mutex_lock(&ram_lock);
+	ram_paused = on;
+	mutex_unlock(&ram_lock);
+	ram_update();
+}
+
+static ssize_t ram_show(struct kobject *k, struct kobj_attribute *a, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", ram_done);
+}
+
+static ssize_t ram_store(struct kobject *k, struct kobj_attribute *a, const char *buf, size_t len)
+{
+	bool on;
+
+	if (strtobool(buf, &on))
+		return -EINVAL;
+	mutex_lock(&ram_lock);
+	ram_hold = on;
+	mutex_unlock(&ram_lock);
+	ram_update();
+	return len;
+}
+static struct kobj_attribute ram_file = __ATTR(ram_hold, 0644, ram_show, ram_store);
+
+static void ram_start(struct kobject *dir)
+{
+	void __iomem *phy = ioremap(RAM_PHY, 0x1000);
+	u32 mode, n;
+
+	request = (void *)kallsyms_lookup_name("vcorefs_request_dvfs_opp");
+	if (!phy || !request)
+		return;
+	mode = readl(phy + RAM_MODE);
+	n = readl(phy + RAM_PLL) >> 24;
+	iounmap(phy);
+	if (!(mode & BIT(26)) || n < 72 || n > 104) {
+		pr_info("RAM at factory speeds\n");
+		return;
+	}
+	ram_mts = n * 26;
+	ram_hold = 1;
+	if (dir && sysfs_create_file(dir, &ram_file.attr))
+		pr_warn("no file ram_hold\n");
+	ram_update();
+	pr_info("RAM at %d MT/s, kept there\n", ram_mts);
 }
 
 /* ---- clock: / 4 below 750 MHz like the factory, / 2 above ---- */
@@ -212,7 +288,10 @@ static int go_high(int level)
 		pr_info_ratelimited("the voltages were reset, setting them again\n");
 		set_clock(LOW_KHZ);
 		request(SLOT, -1);
-		if (!reached(-1) || set_sram(sram_for(high_idx)) || load_table(high_idx))
+		ram_pause(1);
+		n = !reached(-1) || set_sram(sram_for(high_idx)) || load_table(high_idx);
+		ram_pause(0);
+		if (n)
 			return -EIO;
 	}
 	for (n = 0; n < 3; n++) {
@@ -345,10 +424,13 @@ static void write_rows(void)
 /* The settings mutex is held. A higher voltage comes before the speed, a lower one after it. */
 static int change(int new_cap, int new_low, int tries)
 {
-	int n, r = 0, old_cap = cap, old_low = low;
+	int n, r = 0, old_cap = cap, old_low = low, pause;
 
 	cap = new_cap;
 	low = new_low;
+	pause = idx_for_cap() != high_idx;
+	if (pause)
+		ram_pause(1);
 	for (n = 0; n < tries; n++) {
 		if (n)
 			msleep(25);
@@ -369,6 +451,8 @@ static int change(int new_cap, int new_low, int tries)
 		if (!r)
 			break;
 	}
+	if (pause)
+		ram_pause(0);
 	return r;
 }
 
@@ -505,6 +589,7 @@ static int restarting(struct notifier_block *nb, unsigned long what, void *unuse
 	asleep = 1;
 	pending = 0;
 	change(cap, low, 10);
+	ram_pause(1);
 	mutex_unlock(&settings);
 	return NOTIFY_DONE;
 }
@@ -519,6 +604,7 @@ void q63_gpu_tick(void)
 {
 	int r;
 
+	ram_update();
 	if (waiting && ++looks % 5 == 0) {
 		r = start();
 		waiting = r == -EAGAIN && looks < 300;
@@ -537,6 +623,7 @@ int q63_gpu_start(struct kobject *insomniac)
 	int r;
 
 	volt_dir = insomniac;
+	ram_start(insomniac);
 	r = start();
 	waiting = r == -EAGAIN;
 	return waiting ? 0 : r;

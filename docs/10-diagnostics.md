@@ -40,4 +40,5 @@ A phone that just goes dark tells a lot, if you know where to look. On this one 
 * **A test phone's memory:** write the report line by line with `fsync`, so the last line shows what killed it.
 * **Compare results, not only survival.** Most of the CPU and GPU limits showed as wrong results before a crash.
 * **Prove a new clock by work done.** The frequency meter reads 0 for the RAM clock here, the read speed doesn't lie.
+* **RAM that still holds an old log** proves that the power never went away, even if the phone looked off.
 * **One change at a time.** First the voltage at the stock clock, then the clock.

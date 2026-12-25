@@ -26,6 +26,11 @@ q63ram keep             the running speed again after the next reboot
 q63ram off              stock from the next reboot until the power goes off
 q63ram flash file       writes the preloader from Android, only images listed in images.h
 q63ram install          start script that reports a good start
+
+q63hop test 300         changes the RAM speed as fast as possible and checks memory
+q63hop sleep 15         fills memory and checks it after every sleep (without a cable)
+q63hop on | off         keeps the RAM at the top step, or frees it (kernel 1.2 does it by itself)
+q63hop install          the same at every start, for other kernels
 ```
 
 On wrong values the tool restarts the phone into stock at once, without writing caches back.

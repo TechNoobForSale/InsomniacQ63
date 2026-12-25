@@ -33,7 +33,7 @@
 #include "gpu.h"
 #include "q63.h"			/* where the InsomniacQ63 kernel keeps its speed limit, written by mkimage.py */
 
-#define VERSION_STR	"1.1"
+#define VERSION_STR	"1.2"
 #define ROWS		16
 #define STEP_UV		6250		/* one step of the voltage chip */
 #define BASE_UV		500000

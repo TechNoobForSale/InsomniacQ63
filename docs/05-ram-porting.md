@@ -45,6 +45,7 @@ read latency: ns = RL / (data rate / 2)      the specification's limit per RL is
 * **Code changed at run time needs a cache flush** (data synchronisation, instruction cache and branch predictor invalidation), also with caches off.
 * **`.bss` isn't cleared** for code that is added to a finished image. Put variables in `.data` with a value.
 * **The going-back path.** A warm reboot keeps controller registers. A bit that stock never writes stays as your try left it. Compare "stock after a try" with "stock from cold".
+* **Speed changes.** Hold the RAM at the overclocked step, or test the jumps between the sets for at least five minutes. Here the held speed was clean and the jumps weren't.
 * **The controller's test engine needs its registers put back** after your own runs.
 * **Shared supplies.** Find out what else hangs on the controller's supply and move it during the test.
 * **Benchmarks shortly after the start** measure the start.

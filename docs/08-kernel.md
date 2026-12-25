@@ -21,7 +21,10 @@ Name: `4.9.190-InsomniacQ63`.
 * **CPU voltages** are editable in SmartPack through `/sys/devices/system/cpu/cpufreq/vdd_table/vdd_levels` (48 lines: big, little, link).
 * **GPU** appears in SmartPack because the module offers the files of another vendor's driver that SmartPack knows: `/sys/kernel/tegra_gpu/{gpu_available_rates,gpu_cap_rate,gpu_floor_rate,gpu_rate}`.
   The voltage of a step: `/sys/kernel/insomniac/gpu_<MHz>_mv`.
-* **RAM needs no kernel change.** The kernel still talks about 1866.
+* **RAM:** the speed itself needs no kernel change, the kernel still talks about 1866. But since 1.2 the module keeps an overclocked RAM at its top step, because
+  [changing speed corrupted memory](04-ram-overclock.md#changing-speed-corrupts-memory). `/sys/kernel/insomniac/ram_hold` shows it, 0 switches it off. With stock RAM the module does nothing here and the file is missing.
+* **GPU steps above 1050 MHz with the hold:** a new voltage is only taken at the low supply level, so the module lets go of the RAM for some milliseconds. The shared supply then stays at the voltage of the highest allowed GPU step
+  while the phone is awake. For battery life keep the GPU maximum at 1050 or lower.
 
 ## Tricks worth reusing
 

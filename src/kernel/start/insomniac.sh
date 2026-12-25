@@ -92,6 +92,7 @@ report() {
 	echo "gpu: now $(cat $G/gpu_rate 2>&1), min $(cat $G/gpu_floor_rate 2>&1), max $(cat $G/gpu_cap_rate 2>&1)"
 	echo "  steps: $(cat $G/gpu_available_rates 2>&1)"
 	for v in /sys/kernel/insomniac/gpu_*_mv; do echo "  ${v##*/} $(cat $v 2>&1)"; done
+	[ -f /sys/kernel/insomniac/ram_hold ] && echo "ram: overclocked, kept at its top speed: $(cat /sys/kernel/insomniac/ram_hold)"
 	for p in 0 4; do
 		echo "cpu$p: min $(cat $C/policy$p/scaling_min_freq), max $(cat $C/policy$p/scaling_max_freq), top step $(cat $C/policy$p/cpuinfo_max_freq)"
 		echo "  steps: $(cat $C/policy$p/scaling_available_frequencies)"

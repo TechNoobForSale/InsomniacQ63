@@ -8,6 +8,7 @@ trained by the phone's own preloader, tried from Android without flashing betwee
 | | Stock | Now | |
 |---|---|---|---|
 | RAM | 1866 MT/s, 6.29 GB/s | **2444 MT/s, 7.91 to 8.13 GB/s** | +31 % clock, +26 to 29 % read speed, 0 wrong in 540 GB under full CPU + GPU load |
+| RAM speed changes | between three speeds, all the time | **kept at 2444** while awake | changing speed corrupted memory, [details](docs/04-ram-overclock.md#changing-speed-corrupts-memory) |
 | RAM, highest clean test | | 2496 MT/s, 8.10 GB/s | 2548 trains, then the phone goes down |
 | CPU, big cores | 2340 MHz | **2808 MHz** | +20 % |
 | CPU, little cores | 1794 MHz | **2314 MHz** | +29 % |
@@ -20,6 +21,7 @@ trained by the phone's own preloader, tried from Android without flashing betwee
 * **This can kill a phone.** The RAM part changes the first program the phone runs. Only try it if the boot ROM of your phone accepts writes over USB and you have a tested backup of `boot0`.
 * **The addresses fit one firmware only:** `Q63i-4M-lyx63-S1-197-en-v07-20260812`. The scripts compare the stock bytes and stop if anything differs. Don't remove these checks, port the change instead.
 * **Never share backups of `nvram`, `nvdata`, `nvcfg`, `protect1`, `protect2` or `proinfo`.** They contain the IMEI, the serial number and the radio calibration.
+* **Don't run the RAM overclock with kernel 1.1 or a stock kernel.** They let the RAM change speed. Use 1.2, or `q63hop install`.
 * No warranty of any kind.
 
 ## Contents
@@ -49,6 +51,7 @@ trained by the phone's own preloader, tried from Android without flashing betwee
 5. Timings in clocks must grow with the clock. Keeping the chip's own nanoseconds gave 6 % more speed than the generic values.
 6. The read gate moves almost on a straight line (a fixed delay of 3.5 to 4 ns), so its place at a new speed can be estimated from the stock speeds.
 7. The training passing means little. Test with the CPU, the GPU and their supplies moving.
+8. **Keep the RAM at its top speed.** 2444 is clean when held. Jumping between 2444 and the slower factory speeds gave wrong values and, most likely, the freezes of daily use. Kernel 1.2 holds it.
 
 ## What isn't here
 

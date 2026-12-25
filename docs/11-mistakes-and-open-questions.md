@@ -9,6 +9,7 @@
 | Blamed slow results at 1872 MT/s on loose timings | mostly the phone was still busy after the start | settle first, best of several runs. The phone's owner saw it before Claude did |
 | Built-in speed fell back to stock after a quick reboot | the watchdog status had already been cleared | use the preloader's own copy |
 | Overclock features gone during RAM tests | quick reboots triggered the kernel's safe mode | a safety net must be able to say that it is active |
+| Phone froze in daily use with "0 wrong in 540 GB" | every long test held the RAM at one speed, Android changes it all the time | test the changes, not only the states |
 | Too many small tests | a script per question | one test that answers all and stops by itself |
 
 ## Open
@@ -19,7 +20,8 @@
 * **2548 MT/s and above.** More Vcore during the training, looser timings or other drive strengths weren't tried.
 * **Lower timings at 2444.** tRCD and tRP were kept at the chip's own nanoseconds. Going below them wasn't tried.
 * **Long-term behaviour.** All tests are seconds to minutes long. Whether months at 1290 mV and 100 °C age the chip is unknown.
-* **Suspend with the fast RAM** hasn't been tested separately.
+* **Which part of a RAM speed change goes wrong**, and whether stock RAM has the same errors. Holding the top step avoids the question.
+* **Longer sleep with the fast RAM.** 20 minutes in 4 naps were clean.
 * **CPU limits after a cluster comes back online:** the vendor driver sets the policy limits from the firmware's momentary ones.
 * **Real effect on apps.** Benchmarks with the fast RAM are still to come.
 * **Other phones with this platform.** If you try it, tell us the RAM name, the stock timings and where it ended.

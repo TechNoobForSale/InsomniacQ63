@@ -90,6 +90,35 @@ The GPU's supply is also the RAM controller's supply, so this is the hard test. 
 
 The GPU hang came after the 1500 MHz step. Its voltage had been measured on a cool chip, so heat is the likely reason, but the faster RAM isn't ruled out.
 
+## Changing speed corrupts memory
+
+A day after the final build the phone soft-rebooted right after waking up, and later froze with the screen dark. The kernel's log simply stopped: no panic, no heat or supply fault noted by the power chip.
+The log was still in the RAM two hours later, so the phone had never been off.
+
+All long tests above had one thing in common: they kept the RAM at its top step. Android doesn't. It drops the RAM to a slower set whenever nothing needs the speed, and jumps back.
+The one check with speed changes ran for 12 seconds and passed.
+
+`q63hop test 300` changes the speed as fast as the kernel can, while two threads write and check 256 MB:
+
+| | Result |
+|---|---|
+| 2444 held at the top step, all runs | 0 wrong in more than 900 GB |
+| 58,715 round trips between 2444 and the slower steps, 300 s | **5 wrong values**, the first after 160 s |
+| Kernel 1.2 (held), 20 minutes of sleep in 4 naps, 512 MB compared | 0 wrong |
+
+The registers of the two slower sets are the same as in a stock start (compared in the emulator), so it isn't a wrong setting there that we know of. The jump itself has the least margin.
+
+**The fix:** kernel 1.2 asks the power controller for the top step and keeps asking, from 15 s after power on. The switch works on a stock kernel of this phone too:
+
+```
+echo "KIR_SYSFS 0"  > /sys/power/vcorefs/vcore_debug     # stay at the top step
+echo "KIR_SYSFS -1" > /sys/power/vcorefs/vcore_debug     # free again
+```
+
+The price is some battery while the phone is awake, because the shared supply stays at its high level too.
+
+Not shown: that these errors caused the two crashes (likely, not proven), whether a stock phone makes the same errors at the same rate (not tried), and which part of the jump goes wrong.
+
 ## What we learned about RAM behaviour
 
 1. **The training is the overclock.** With every speed-dependent setting right, all speeds up to 2548 trained at the first try. Nobody had to tune a delay by hand.
@@ -100,7 +129,8 @@ The GPU hang came after the 1500 MHz step. Its voltage had been measured on a co
 6. **The controller's delays survive a supply change of 270 mV.** Trained at 800 mV, no error at 1069 mV.
 7. **The limit isn't in the training.** 2548 passes the training, the controller's test and the CPU test of 2 × 1 MB, then dies under Android. A short test in the bootloader can't replace a real one.
 8. **Heat up to 99 °C** (chip temperature) didn't cause errors at 2444. The temperature of the RAM itself isn't known.
-9. **Boot activity ruins benchmarks.** Wait until the CPU is below 15 % before measuring.
+9. **A speed that is stable when held can still fail while changing.** Test the changes on their own, for minutes. 12 seconds weren't enough.
+10. **Boot activity ruins benchmarks.** Wait until the CPU is below 15 % before measuring.
 
 ### What this doesn't show
 
